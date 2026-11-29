@@ -6,9 +6,11 @@ import java.util.List;
 import java.util.ArrayList;
  
 import org.openqa.selenium.By;
+import org.openqa.selenium.TimeoutException;
 import org.openqa.selenium.WebDriver;
 import org.openqa.selenium.WebElement;
 import org.openqa.selenium.chrome.ChromeDriver;
+import org.openqa.selenium.chrome.ChromeOptions;
 import org.openqa.selenium.support.ui.ExpectedConditions;
 import org.openqa.selenium.support.ui.Select;
 import org.openqa.selenium.support.ui.WebDriverWait;
@@ -28,7 +30,7 @@ public class BasePage {
      * el 'driver' estático
      * WebDriverWait se usa para poner esperas explícitas en los elementos web
      */
-    WebDriverWait wait = new WebDriverWait(driver, Duration.ofSeconds(5));
+    WebDriverWait wait = new WebDriverWait(driver, Duration.ofSeconds(10));
  
     /*
      * Configura el WebDriver para Chrome usando WebDriverManager.
@@ -39,7 +41,16 @@ public class BasePage {
         WebDriverManager.chromedriver().setup();
  
         // Inicializa la variable estática 'driver' con una instancia de ChromeDriver
-        driver = new ChromeDriver();
+        // En la CI (GitHub Actions define CI=true) no hay pantalla: Chrome corre
+        // sin ventana (headless). En tu PC sigue abriendo el navegador visible.
+        // window-size: headless abre 800x600 por defecto y el sitio, responsive,
+        // esconde el menú de navegación detrás del botón hamburguesa.
+        ChromeOptions options = new ChromeOptions();
+        if (System.getenv("CI") != null) {
+            options.addArguments("--headless=new", "--no-sandbox", "--disable-dev-shm-usage",
+                    "--window-size=1920,1080");
+        }
+        driver = new ChromeDriver(options);
     }
  
     /*
@@ -66,6 +77,21 @@ public class BasePage {
         return wait.until(ExpectedConditions.presenceOfElementLocated(By.xpath(locator)));
     }
  
+    /*
+     * ¿Hay en pantalla un elemento cuyo propio texto contiene 'text'?
+     * Se busca por el texto del elemento (no el de sus hijos) para no dar
+     * por buena la página entera, que siempre "contiene" todo el texto.
+     */
+    public boolean isTextVisible(String text) {
+        String locator = String.format("//*[text()[contains(normalize-space(.), '%s')]]", text);
+        try {
+            wait.until(ExpectedConditions.visibilityOfElementLocated(By.xpath(locator)));
+            return true;
+        } catch (TimeoutException e) {
+            return false;
+        }
+    }
+
     public void clickElement(String locator) {
         Find(locator).click();
     }
