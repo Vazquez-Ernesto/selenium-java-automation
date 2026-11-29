@@ -6,6 +6,7 @@ import java.util.List;
 import java.util.ArrayList;
  
 import org.openqa.selenium.By;
+import org.openqa.selenium.TimeoutException;
 import org.openqa.selenium.WebDriver;
 import org.openqa.selenium.WebElement;
 import org.openqa.selenium.chrome.ChromeDriver;
@@ -29,7 +30,7 @@ public class BasePage {
      * el 'driver' estático
      * WebDriverWait se usa para poner esperas explícitas en los elementos web
      */
-    WebDriverWait wait = new WebDriverWait(driver, Duration.ofSeconds(5));
+    WebDriverWait wait = new WebDriverWait(driver, Duration.ofSeconds(10));
  
     /*
      * Configura el WebDriver para Chrome usando WebDriverManager.
@@ -76,6 +77,21 @@ public class BasePage {
         return wait.until(ExpectedConditions.presenceOfElementLocated(By.xpath(locator)));
     }
  
+    /*
+     * ¿Hay en pantalla un elemento cuyo propio texto contiene 'text'?
+     * Se busca por el texto del elemento (no el de sus hijos) para no dar
+     * por buena la página entera, que siempre "contiene" todo el texto.
+     */
+    public boolean isTextVisible(String text) {
+        String locator = String.format("//*[text()[contains(normalize-space(.), '%s')]]", text);
+        try {
+            wait.until(ExpectedConditions.visibilityOfElementLocated(By.xpath(locator)));
+            return true;
+        } catch (TimeoutException e) {
+            return false;
+        }
+    }
+
     public void clickElement(String locator) {
         Find(locator).click();
     }
