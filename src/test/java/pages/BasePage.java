@@ -42,9 +42,12 @@ public class BasePage {
         // Inicializa la variable estática 'driver' con una instancia de ChromeDriver
         // En la CI (GitHub Actions define CI=true) no hay pantalla: Chrome corre
         // sin ventana (headless). En tu PC sigue abriendo el navegador visible.
+        // window-size: headless abre 800x600 por defecto y el sitio, responsive,
+        // esconde el menú de navegación detrás del botón hamburguesa.
         ChromeOptions options = new ChromeOptions();
         if (System.getenv("CI") != null) {
-            options.addArguments("--headless=new", "--no-sandbox", "--disable-dev-shm-usage");
+            options.addArguments("--headless=new", "--no-sandbox", "--disable-dev-shm-usage",
+                    "--window-size=1920,1080");
         }
         driver = new ChromeDriver(options);
     }
