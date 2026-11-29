@@ -1,0 +1,62 @@
+# Corre los tests de Selenium/Cucumber en cada PR y en cada push a main.
+# Si fallan, el harness de QAdvanced (Vazquez-Ernesto/harness-engineering)
+# investiga en solo lectura y comenta en el PR la causa, la evidencia y un
+# arreglo propuesto.
+#
+# Secrets necesarios (Settings → Secrets and variables → Actions):
+#   HARNESS_REPO_TOKEN  token fine-grained con permiso de SOLO LECTURA sobre
+#                       harness-engineering (es privado: sin esto no se puede descargar)
+#   GEMINI_API_KEY      clave de Google AI Studio para el modelo que diagnostica
+name: Tests con diagnóstico
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+
+concurrency:
+  group: tests-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+  pull-requests: write # para que el harness comente en el PR
+
+jobs:
+  test:
+    name: Tests de Selenium (con diagnóstico si fallan)
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: 17
+          cache: gradle
+
+      # El harness está escrito en TypeScript y corre con Node.
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+
+      # harness-engineering es privado: se descarga con un token de solo lectura.
+      # Fijado a un commit concreto para que un cambio en el harness no cambie
+      # esta CI sin que lo sepas. Para actualizarlo, cambia el ref.
+      - name: Descargar el harness
+        uses: actions/checkout@v4
+        with:
+          repository: Vazquez-Ernesto/harness-engineering
+          ref: 735f851e397dabccaa16144ef3448f8575b5ac87
+          token: ${{ secrets.HARNESS_REPO_TOKEN }}
+          path: .harness-action
+          persist-credentials: false
+
+      - name: Tests, con diagnóstico si fallan
+        uses: ./.harness-action
+        with:
+          # "bash gradlew" y no "./gradlew": en el repo, gradlew no tiene permiso de ejecución.
+          test-command: bash gradlew test --no-daemon
+          provider: gemini
+          api-key: ${{ secrets.GEMINI_API_KEY }}
