@@ -48,7 +48,7 @@ jobs:
         uses: actions/checkout@v4
         with:
           repository: Vazquez-Ernesto/harness-engineering
-          ref: 735f851e397dabccaa16144ef3448f8575b5ac87
+          ref: fcb53056bdd6e01103fc094a62021e612a8df81f
           token: ${{ secrets.HARNESS_REPO_TOKEN }}
           path: .harness-action
           persist-credentials: false
