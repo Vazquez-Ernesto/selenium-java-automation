@@ -3,10 +3,8 @@
 # investiga en solo lectura y comenta en el PR la causa, la evidencia y un
 # arreglo propuesto.
 #
-# Secrets necesarios (Settings → Secrets and variables → Actions):
-#   HARNESS_REPO_TOKEN  token fine-grained con permiso de SOLO LECTURA sobre
-#                       harness-engineering (es privado: sin esto no se puede descargar)
-#   GEMINI_API_KEY      clave de Google AI Studio para el modelo que diagnostica
+# Secret necesario (Settings → Secrets and variables → Actions):
+#   GEMINI_API_KEY  clave de Google AI Studio para el modelo que diagnostica
 name: Tests con diagnóstico
 
 on:
@@ -41,20 +39,9 @@ jobs:
         with:
           node-version: 22
 
-      # harness-engineering es privado: se descarga con un token de solo lectura.
-      # Fijado a un commit concreto para que un cambio en el harness no cambie
-      # esta CI sin que lo sepas. Para actualizarlo, cambia el ref.
-      - name: Descargar el harness
-        uses: actions/checkout@v4
-        with:
-          repository: Vazquez-Ernesto/harness-engineering
-          ref: fcb53056bdd6e01103fc094a62021e612a8df81f
-          token: ${{ secrets.HARNESS_REPO_TOKEN }}
-          path: .harness-action
-          persist-credentials: false
-
       - name: Tests, con diagnóstico si fallan
-        uses: ./.harness-action
+        # Fijado a un commit concreto: un cambio en el harness no cambia esta CI sin que lo sepas.
+        uses: Vazquez-Ernesto/harness-engineering@8791803187df380639aaf8133979503a2abac424
         with:
           # "bash gradlew" y no "./gradlew": en el repo, gradlew no tiene permiso de ejecución.
           test-command: bash gradlew test --no-daemon
